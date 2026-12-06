@@ -1,0 +1,85 @@
+<UserControl x:Class="DevMonitor.App.Views.PullRequestDetailPane"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:DevMonitor.Presentation.ViewModels;assembly=DevMonitor.Presentation"
+             xmlns:controls="clr-namespace:DevMonitor.App.Controls"
+             xmlns:local="clr-namespace:DevMonitor.App.Views">
+    <!-- Detail of a pull request (DataContext: PullRequestDetailViewModel). Shared by General and GitHub. -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="InfoRow" DataType="vm:InfoRowViewModel">
+            <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="0,7">
+                <DockPanel>
+                    <controls:StatusGlyph DockPanel.Dock="Left" Level="{Binding Level}" Margin="0,1,10,0" VerticalAlignment="Top" />
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Label}" Style="{StaticResource Text.Secondary}" Width="150" VerticalAlignment="Top" />
+                    <StackPanel>
+                        <TextBlock Text="{Binding Value}" Style="{StaticResource Text.Base}" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="None" />
+                        <TextBlock Text="{Binding Source}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,1,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="22,16,22,20">
+        <StackPanel>
+            <DockPanel>
+                <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Padding="6" ToolTip="Închide"
+                           Command="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType=local:PullRequestDetailPane}}"
+                           Visibility="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType=local:PullRequestDetailPane}, Converter={StaticResource VisibleWhen}}" />
+                <StackPanel Margin="0,0,8,0">
+                    <TextBlock Text="Pull request" Style="{StaticResource Text.Muted}" />
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Base}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="None" Margin="0,3,0,0" />
+                </StackPanel>
+            </DockPanel>
+
+            <Border CornerRadius="6" Padding="12,9" Margin="0,14,0,0"
+                    Background="{Binding Level, Converter={StaticResource LevelBrush}, ConverterParameter=Soft}">
+                <DockPanel>
+                    <controls:StatusGlyph DockPanel.Dock="Left" Level="{Binding Level}" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Top" />
+                    <StackPanel>
+                        <TextBlock Text="{Binding Verdict}" Style="{StaticResource Text.Strong}" />
+                        <TextBlock Text="{Binding Reason}" Style="{StaticResource Text.Secondary}" TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <WrapPanel Margin="0,12,0,0">
+                <ui:Button Content="{Binding OpenLabel, RelativeSource={RelativeSource AncestorType=local:PullRequestDetailPane}}" Icon="{ui:SymbolIcon ArrowRight24}"
+                           Appearance="Primary" Command="{Binding OpenCommand, RelativeSource={RelativeSource AncestorType=local:PullRequestDetailPane}}"
+                           Visibility="{Binding OpenCommand, RelativeSource={RelativeSource AncestorType=local:PullRequestDetailPane}, Converter={StaticResource VisibleWhen}}"
+                           Margin="0,0,6,6" FontSize="12.5" Padding="10,5" />
+                <ui:Button Content="Deschide pe GitHub" Icon="{ui:SymbolIcon Open24}" Command="{Binding OpenOnGitHubCommand}"
+                           Margin="0,0,6,6" FontSize="12.5" Padding="10,5" />
+            </WrapPanel>
+
+            <!-- Where the PR lives locally: branch and worktree, one click away -->
+            <Border Style="{StaticResource Card}" Padding="12,10" Margin="0,8,0,0">
+                <StackPanel>
+                    <TextBlock Text="Local" Style="{StaticResource Text.Muted}" />
+                    <TextBlock Text="{Binding LocalSummary}" Style="{StaticResource Text.Base}" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,0" />
+                    <WrapPanel Margin="0,8,0,0">
+                        <ui:Button Content="Branch-ul în Git Workspace" Icon="{ui:SymbolIcon BranchFork24}" Command="{Binding OpenBranchCommand}"
+                                   Visibility="{Binding CanOpenBranch, Converter={StaticResource VisibleWhen}}" Margin="0,0,6,0" FontSize="12.5" Padding="10,4" />
+                        <ui:Button Icon="{ui:SymbolIcon OpenFolder24}" Command="{Binding OpenWorktreeCommand}"
+                                   Visibility="{Binding CanOpenWorktree, Converter={StaticResource VisibleWhen}}" FontSize="12.5" Padding="10,4">
+                            <TextBlock>
+                                <Run Text="Worktree" /> <Run Text="{Binding WorktreeName, Mode=OneWay}" FontFamily="{StaticResource Font.Mono}" />
+                            </TextBlock>
+                        </ui:Button>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Flux" Style="{StaticResource Text.Section}" Margin="0,18,0,6" />
+            <ItemsControl ItemsSource="{Binding Stages}" ItemTemplate="{StaticResource FlowStageRow}" />
+
+            <TextBlock Text="{Binding GitHubHeader}" Style="{StaticResource Text.Section}" Margin="0,18,0,4" />
+            <ItemsControl ItemsSource="{Binding GitHubRows}" ItemTemplate="{StaticResource InfoRow}" />
+
+            <TextBlock Text="{Binding LocalHeader}" Style="{StaticResource Text.Section}" Margin="0,18,0,4" />
+            <ItemsControl ItemsSource="{Binding LocalRows}" ItemTemplate="{StaticResource InfoRow}" />
+            <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,10,0,0"
+                       Text="Datele GitHub și cele locale sunt afișate separat. Monitorul nu face fetch; ref-urile locale sunt cele de la ultimul fetch făcut de tine." />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

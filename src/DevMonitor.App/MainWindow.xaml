@@ -1,0 +1,232 @@
+﻿<ui:FluentWindow x:Class="DevMonitor.App.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:vm="clr-namespace:DevMonitor.Presentation.ViewModels;assembly=DevMonitor.Presentation"
+                 xmlns:controls="clr-namespace:DevMonitor.App.Controls"
+                 xmlns:views="clr-namespace:DevMonitor.App.Views"
+                 xmlns:local="clr-namespace:DevMonitor.App"
+                 Title="MEPION Dev Monitor"
+                 Width="1440" Height="900" MinWidth="1100" MinHeight="680"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="None"
+                 Background="{DynamicResource Brush.Bg}"
+                 FontFamily="{StaticResource Font.Ui}">
+    <Window.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+        <KeyBinding Key="K" Modifiers="Control" Command="{x:Static local:MainWindow.FocusSearch}" />
+    </Window.InputBindings>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="MEPION Dev Monitor" Height="32" Background="{DynamicResource Brush.Sidebar}" />
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="232" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Sidebar -->
+            <Border Grid.Column="0" Background="{DynamicResource Brush.Sidebar}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,1,0">
+                <DockPanel Margin="12,10,12,12" LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Top">
+                        <StackPanel Orientation="Horizontal" Margin="4,0,0,14">
+                            <Border Width="22" Height="22" CornerRadius="6" Background="{DynamicResource Brush.Accent}" Margin="0,0,9,0">
+                                <TextBlock Text="M" Foreground="{DynamicResource Brush.OnStatus}" FontWeight="Bold" FontSize="12"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="Dev Monitor" Style="{StaticResource Text.Strong}" FontSize="15" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding AppVersion}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" Margin="8,2,0,0" />
+                        </StackPanel>
+
+                        <TextBlock Text="Repository" Style="{StaticResource Text.Muted}" Margin="4,0,0,4" />
+                        <ComboBox ItemsSource="{Binding RepositoryOptions}" SelectedItem="{Binding SelectedRepository}"
+                                  DisplayMemberPath="Label" Margin="0,0,0,6" />
+                        <ui:Button Command="{Binding AddRepositoryCommand}" HorizontalAlignment="Stretch" Appearance="Secondary"
+                                   Icon="{ui:SymbolIcon FolderAdd24}" Content="Adaugă repository…" Margin="0,0,0,16"
+                                   ToolTip="Alege rădăcina unui repository Git; se adaugă în monitor.json al aplicației (nu în repository)."
+                                   Visibility="{Binding CanAddRepository, Converter={StaticResource VisibleWhen}}" />
+
+                        <RadioButton Style="{StaticResource NavButton}" GroupName="nav"
+                                     IsChecked="{Binding IsGeneralPage, Mode=OneWay}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppPage.General}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right" Style="{StaticResource Badge}"
+                                        Visibility="{Binding GeneralBadge, Converter={StaticResource VisibleWhen}}">
+                                    <TextBlock Text="{Binding GeneralBadge}" Style="{StaticResource Text.Muted}" />
+                                </Border>
+                                <ui:SymbolIcon Symbol="Home24" FontSize="16" Margin="0,0,10,0" />
+                                <TextBlock Text="General" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource NavButton}" GroupName="nav"
+                                     IsChecked="{Binding IsWorkspacePage, Mode=OneWay}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppPage.Workspace}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right" Style="{StaticResource Badge}"
+                                        Visibility="{Binding WorkspaceBadge, Converter={StaticResource VisibleWhen}}">
+                                    <TextBlock Text="{Binding WorkspaceBadge}" Style="{StaticResource Text.Muted}" />
+                                </Border>
+                                <ui:SymbolIcon Symbol="BranchFork24" FontSize="16" Margin="0,0,10,0" />
+                                <TextBlock Text="Git Workspace" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource NavButton}" GroupName="nav"
+                                     IsChecked="{Binding IsGitHubPage, Mode=OneWay}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:AppPage.GitHub}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right" Style="{StaticResource Badge}"
+                                        Visibility="{Binding GitHubBadge, Converter={StaticResource VisibleWhen}, FallbackValue=Collapsed}">
+                                    <TextBlock Text="{Binding GitHubBadge}" Style="{StaticResource Text.Muted}" />
+                                </Border>
+                                <ui:SymbolIcon Symbol="Cloud24" FontSize="16" Margin="0,0,10,0" />
+                                <TextBlock Text="GitHub" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </RadioButton>
+
+                        <TextBlock Text="În roadmap" Style="{StaticResource Text.Muted}" Margin="4,18,0,4" />
+                        <RadioButton Style="{StaticResource NavButton}" IsEnabled="False" GroupName="roadmap">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Bot24" FontSize="16" Margin="0,0,10,0" />
+                                <TextBlock Text="Agenți" Foreground="{DynamicResource Brush.TextMuted}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource NavButton}" IsEnabled="False" GroupName="roadmap">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Beaker24" FontSize="16" Margin="0,0,10,0" />
+                                <TextBlock Text="Build &amp; Teste" Foreground="{DynamicResource Brush.TextMuted}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource NavButton}" IsEnabled="False" GroupName="roadmap">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Building24" FontSize="16" Margin="0,0,10,0" />
+                                <TextBlock Text="Revit Deployment" Foreground="{DynamicResource Brush.TextMuted}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+
+                    <StackPanel DockPanel.Dock="Bottom" VerticalAlignment="Bottom">
+                        <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="4,12,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding LocalReadText}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,3" />
+                                <TextBlock Text="{Binding LastFetchText}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,3" />
+                                <TextBlock Text="{Binding GitHubReadText}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                            </StackPanel>
+                        </Border>
+                        <ui:Button Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" Appearance="Primary"
+                                   Icon="{ui:SymbolIcon ArrowSync24}" Content="Reîmprospătează  (F5)" />
+                        <ui:ProgressRing IsIndeterminate="True" Height="16" Width="16" Margin="0,8,0,0"
+                                         Visibility="{Binding IsRefreshing, Converter={StaticResource VisibleWhen}}" />
+                        <TextBlock Text="Doar citire · fără fetch automat" Style="{StaticResource Text.Muted}"
+                                   HorizontalAlignment="Center" Margin="0,8,0,8" />
+                        <DockPanel Margin="4,0,0,0">
+                            <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding IsLightTheme}" />
+                            <TextBlock Text="Temă luminoasă" Style="{StaticResource Text.Secondary}" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Main area -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="52" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="24,0">
+                    <!-- the page title always keeps its width; the path, the search box and long freshness pills give way first -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" MinWidth="0" />
+                            <ColumnDefinition Width="*" MinWidth="160" MaxWidth="318" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ItemsControl Grid.Column="3" ItemsSource="{Binding FreshnessPills}" VerticalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:FreshnessPill">
+                                    <Border CornerRadius="12" Padding="9,4" Margin="6,0,0,0" ToolTip="{Binding Tooltip}"
+                                            Background="{Binding Level, Converter={StaticResource LevelBrush}, ConverterParameter=Soft}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <controls:StatusGlyph Level="{Binding Level}" Width="11" Height="11" Margin="0,0,6,0" />
+                                            <TextBlock Text="{Binding Text}" Style="{StaticResource Text.Secondary}" MaxWidth="190" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <!-- Ctrl+K: jump to any worktree, branch or PR -->
+                        <Grid Grid.Column="2" Margin="12,0,6,0" VerticalAlignment="Center"
+                              Visibility="{Binding ShowsDashboard, Converter={StaticResource VisibleWhen}}">
+                            <ui:TextBox x:Name="SearchBox" PlaceholderText="Caută branch, PR  (Ctrl K)" ToolTip="Caută un branch, worktree sau PR (Ctrl K)" FontSize="12.5" Padding="8,4"
+                                        Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True"
+                                        Text="{Binding Search.Query, UpdateSourceTrigger=PropertyChanged}"
+                                        PreviewKeyDown="SearchBox_PreviewKeyDown" LostKeyboardFocus="SearchBox_LostKeyboardFocus" />
+                            <Popup IsOpen="{Binding Search.IsOpen}" PlacementTarget="{Binding ElementName=SearchBox}" Placement="Bottom"
+                                   StaysOpen="True" AllowsTransparency="True" Width="420">
+                                <Border Background="{DynamicResource Brush.Panel}" BorderBrush="{DynamicResource Brush.BorderStrong}" BorderThickness="1"
+                                        CornerRadius="8" Padding="4" Margin="0,4,0,0">
+                                    <Grid>
+                                        <TextBlock Text="Niciun rezultat" Style="{StaticResource Text.Muted}" Margin="10,8"
+                                                   Visibility="{Binding Search.Results.Count, Converter={StaticResource CollapsedWhen}}" />
+                                        <ListBox x:Name="SearchResults" ItemsSource="{Binding Search.Results}" SelectedItem="{Binding Search.SelectedResult}"
+                                                 Background="Transparent" BorderThickness="0" MaxHeight="420" ItemContainerStyle="{StaticResource WorkspaceRow}"
+                                                 PreviewMouseLeftButtonUp="SearchResults_PreviewMouseLeftButtonUp">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate DataType="vm:SearchEntry">
+                                                    <DockPanel Margin="0,4">
+                                                        <controls:StatusGlyph DockPanel.Dock="Left" Level="{Binding Level}" Width="12" Height="12" Margin="0,0,10,0" />
+                                                        <Border DockPanel.Dock="Right" Style="{StaticResource Badge}" Margin="8,0,0,0">
+                                                            <TextBlock Text="{Binding KindLabel}" Style="{StaticResource Text.Muted}" />
+                                                        </Border>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Mono}" FontSize="12" />
+                                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Text.Muted}" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </Grid>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <TextBlock Grid.Column="0" Text="{Binding PageTitle}" Style="{StaticResource Text.Title}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                        <!-- the repository path trims in the room left by search and freshness; the full path is in the tooltip -->
+                        <TextBlock Grid.Column="1" Text="{Binding PageSubtitle}" Style="{StaticResource Text.Mono}" Foreground="{DynamicResource Brush.TextMuted}"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding PageSubtitle}" />
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" Margin="24,12,24,0" Padding="12,8" CornerRadius="6"
+                        Background="{DynamicResource Brush.Status.Problema.Soft}"
+                        Visibility="{Binding ErrorText, Converter={StaticResource VisibleWhen}}">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:StatusGlyph Level="Problema" Margin="0,0,10,0" />
+                        <TextBlock Text="{Binding ErrorText}" Style="{StaticResource Text.Base}" TextWrapping="Wrap" MaxWidth="1000" />
+                    </StackPanel>
+                </Border>
+
+                <views:GeneralView Grid.Row="2" DataContext="{Binding}"
+                                   Visibility="{Binding IsGeneralPage, Converter={StaticResource VisibleWhen}}" />
+                <views:WorkspaceView Grid.Row="2" DataContext="{Binding Workspace}"
+                                     Visibility="{Binding DataContext.IsWorkspacePage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource VisibleWhen}}" />
+                <views:GitHubView Grid.Row="2" DataContext="{Binding}"
+                                  Visibility="{Binding IsGitHubPage, Converter={StaticResource VisibleWhen}}" />
+            </Grid>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

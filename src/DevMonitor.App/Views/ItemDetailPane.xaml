@@ -1,0 +1,160 @@
+<UserControl x:Class="DevMonitor.App.Views.ItemDetailPane"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:DevMonitor.Presentation.ViewModels;assembly=DevMonitor.Presentation"
+             xmlns:controls="clr-namespace:DevMonitor.App.Controls"
+             xmlns:local="clr-namespace:DevMonitor.App.Views">
+    <!-- Detail of a worktree, local branch or remote ref (DataContext: DetailViewModel). Shared by General and Git Workspace. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="22,16,22,20">
+        <StackPanel>
+            <DockPanel>
+                <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Padding="6" ToolTip="Închide"
+                           Command="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType=local:ItemDetailPane}}"
+                       Visibility="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType=local:ItemDetailPane}, Converter={StaticResource VisibleWhen}}" />
+                <StackPanel Margin="0,0,8,0">
+                    <TextBlock Text="{Binding KindLabel}" Style="{StaticResource Text.Muted}" />
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Mono}" FontSize="16" FontWeight="SemiBold"
+                               TextWrapping="Wrap" TextTrimming="None" Margin="0,3,0,0" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Verdict -->
+            <Border CornerRadius="6" Padding="12,9" Margin="0,14,0,0"
+                    Background="{Binding VerdictLevel, Converter={StaticResource LevelBrush}, ConverterParameter=Soft}">
+                <DockPanel>
+                    <controls:StatusGlyph DockPanel.Dock="Left" Level="{Binding VerdictLevel}" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Top" />
+                    <StackPanel>
+                        <TextBlock Text="{Binding Verdict}" Style="{StaticResource Text.Strong}" />
+                        <TextBlock Text="{Binding VerdictReason}" Style="{StaticResource Text.Secondary}" TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Identity -->
+            <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="92" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="Repository" Style="{StaticResource Text.Muted}" Margin="0,3" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding RepositoryName}" Style="{StaticResource Text.Base}" Margin="0,3" />
+                <TextBlock Grid.Row="1" Text="Cale" Style="{StaticResource Text.Muted}" Margin="0,3" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Path, TargetNullValue=—}" Style="{StaticResource Text.Mono}" TextWrapping="Wrap" TextTrimming="None" Margin="0,3" />
+                <TextBlock Grid.Row="2" Text="Branch" Style="{StaticResource Text.Muted}" Margin="0,3" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding BranchName, TargetNullValue=—}" Style="{StaticResource Text.Mono}" TextWrapping="Wrap" TextTrimming="None" Margin="0,3" />
+                <TextBlock Grid.Row="3" Text="HEAD" Style="{StaticResource Text.Muted}" Margin="0,3" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding HeadSha}" Style="{StaticResource Text.Mono}" Margin="0,3" />
+            </Grid>
+
+            <!-- Viewing actions only: no Git actions -->
+            <WrapPanel Margin="0,12,0,0">
+                <ui:Button Content="{Binding OpenLabel, RelativeSource={RelativeSource AncestorType=local:ItemDetailPane}}" Icon="{ui:SymbolIcon ArrowRight24}"
+                           Appearance="Primary" Command="{Binding OpenCommand, RelativeSource={RelativeSource AncestorType=local:ItemDetailPane}}"
+                           Visibility="{Binding OpenCommand, RelativeSource={RelativeSource AncestorType=local:ItemDetailPane}, Converter={StaticResource VisibleWhen}}"
+                           Margin="0,0,6,6" FontSize="12.5" Padding="10,5" />
+                <ui:Button Content="Deschide în Explorer" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenInExplorerCommand}" Margin="0,0,6,6" FontSize="12.5" Padding="10,5" />
+                <ui:Button Content="Copiază calea" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyPathCommand}" Margin="0,0,6,6" FontSize="12.5" Padding="10,5" />
+                <ui:Button Content="Copiază branch" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyBranchCommand}" Margin="0,0,6,6" FontSize="12.5" Padding="10,5" />
+            </WrapPanel>
+
+            <ItemsControl ItemsSource="{Binding Flags}" Margin="0,2,0,0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Badge}" Margin="0,0,6,6">
+                            <TextBlock Text="{Binding}" Style="{StaticResource Text.Secondary}" />
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Axes -->
+            <TextBlock Text="Axe" Style="{StaticResource Text.Section}" Margin="0,14,0,6" />
+            <ItemsControl ItemsSource="{Binding AxisRows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:AxisRowViewModel">
+                        <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="0,9">
+                            <DockPanel>
+                                <controls:StatusGlyph DockPanel.Dock="Left" Level="{Binding Level}" Margin="0,1,10,0" VerticalAlignment="Top" />
+                                <TextBlock DockPanel.Dock="Left" Text="{Binding Axis}" Style="{StaticResource Text.Secondary}" Width="82" VerticalAlignment="Top" />
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Value}" Style="{StaticResource Text.Strong}" TextWrapping="Wrap" TextTrimming="None" />
+                                    <TextBlock Text="{Binding Explanation}" Style="{StaticResource Text.Secondary}" TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding Source}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                               Visibility="{Binding Source, Converter={StaticResource VisibleWhen}}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Hints -->
+            <StackPanel Visibility="{Binding Hints, Converter={StaticResource VisibleWhen}}">
+                <TextBlock Text="Indicii, nu dovezi" Style="{StaticResource Text.Section}" Margin="0,16,0,6" />
+                <ItemsControl ItemsSource="{Binding Hints}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,2">
+                                <TextBlock DockPanel.Dock="Left" Text="·" Style="{StaticResource Text.Muted}" Margin="2,0,8,0" />
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Secondary}" TextWrapping="Wrap" TextTrimming="None" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- Recent commits -->
+            <TextBlock Text="Ultimele commit-uri" Style="{StaticResource Text.Section}" Margin="0,16,0,4" />
+            <TextBlock Text="{Binding CommitsStatus}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,6" />
+            <ItemsControl ItemsSource="{Binding Commits}">
+                <ItemsControl.ItemTemplate>
+                    <!-- timeline: one dot per commit on a rail; unpublished commits are hollow orange dots -->
+                    <DataTemplate DataType="vm:CommitRowViewModel">
+                        <Grid ToolTip="{Binding Sha}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="18" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Rectangle Width="2" HorizontalAlignment="Center" Fill="{DynamicResource Brush.Track}" />
+                            <Ellipse Width="10" Height="10" VerticalAlignment="Top" Margin="0,7,0,0" StrokeThickness="2">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource Brush.Accent}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource Brush.Accent}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsUnpublished}" Value="True">
+                                                <Setter Property="Fill" Value="{DynamicResource Brush.Panel}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource Brush.Unpublished}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <StackPanel Grid.Column="1" Margin="6,4,0,6">
+                                <TextBlock Text="{Binding Subject}" Style="{StaticResource Text.Base}" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
+                                    <TextBlock Text="{Binding ShortSha}" Style="{StaticResource Text.Mono}" Foreground="{DynamicResource Brush.Accent}" />
+                                    <TextBlock Text="{Binding Date}" Style="{StaticResource Text.Muted}" Margin="8,0,0,0" />
+                                    <TextBlock Text="nepublicat" Style="{StaticResource Text.Muted}" Foreground="{DynamicResource Brush.Unpublished}" Margin="8,0,0,0"
+                                               Visibility="{Binding IsUnpublished, Converter={StaticResource VisibleWhen}}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

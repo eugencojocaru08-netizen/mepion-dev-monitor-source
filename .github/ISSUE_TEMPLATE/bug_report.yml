@@ -1,0 +1,16 @@
+name: Bug report
+description: Report a reproducible problem with the monitor
+body:
+  - type: textarea
+    id: observation
+    attributes:
+      label: What did you expect, and what did the app show?
+      description: Include the page, live or cached state, and steps with a synthetic repository. Remove private data.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: App, Windows, Git and optional GitHub CLI versions
+    validations:
+      required: true

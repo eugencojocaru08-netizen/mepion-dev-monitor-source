@@ -1,0 +1,10 @@
+name: Feature request
+description: Describe a development decision the dashboard could help with
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to find out?
+      description: Describe your workflow, the missing observation and an example with fictional data.
+    validations:
+      required: true

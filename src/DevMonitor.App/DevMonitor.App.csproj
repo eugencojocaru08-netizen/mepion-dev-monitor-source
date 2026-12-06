@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\DevMonitor.Presentation\DevMonitor.Presentation.csproj" />
+    <ProjectReference Include="..\DevMonitor.Core\DevMonitor.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>MEPION.DevMonitor</AssemblyName>
+    <RootNamespace>DevMonitor.App</RootNamespace>
+    <Version>0.1.0</Version>
+    <Product>MEPION Dev Monitor</Product>
+    <Description>Windows desktop monitor for Git worktrees and GitHub pull requests.</Description>
+    <SatelliteResourceLanguages>en;ro</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- Release: dotnet publish -c Release -r win-x64 (single-file, self-contained, compressed) -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+</Project>

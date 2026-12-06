@@ -1,0 +1,22 @@
+{
+  "refreshIntervalMinutes": 0,
+  "repositories": [
+    {
+      "name": "Sample Library",
+      "path": "C:\\Projects\\sample-library",
+      "lifecycle": {
+        "branches": {
+          "main": "active"
+        },
+        "worktrees": {}
+      }
+    }
+  ],
+  "thresholds": {
+    "staleUnpublishedDays": 14,
+    "fetchStaleHours": 24,
+    "fetchProblemDays": 7,
+    "prBehindLimit": 20,
+    "prHistoryLimit": 20
+  }
+}

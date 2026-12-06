@@ -1,0 +1,606 @@
+<UserControl x:Class="DevMonitor.App.Views.WorkspaceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:DevMonitor.Presentation.ViewModels;assembly=DevMonitor.Presentation"
+             xmlns:controls="clr-namespace:DevMonitor.App.Controls"
+             xmlns:local="clr-namespace:DevMonitor.App.Views">
+    <UserControl.Resources>
+        <Style x:Key="LaneRow" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="Transparent" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Height="32" Padding="10,0">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.PanelHover}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsRelated}" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
+                            </DataTrigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Selected}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsDimmed}" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.35" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="GraphRow" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="Transparent" Padding="4,0,8,0">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.PanelHover}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Selected}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsDimmed}" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.3" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- branch / remote-tracking ref / worktree label on a commit; a branch or worktree opens on the map -->
+        <DataTemplate x:Key="RefChip" DataType="vm:RefLabelViewModel">
+            <Button Style="{StaticResource RowButton}" Padding="0" Margin="0,0,4,0" ToolTip="{Binding Tooltip}" VerticalAlignment="Center"
+                    Command="{Binding DataContext.Graph.OpenRefCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                <Border x:Name="Chip" CornerRadius="9" Padding="7,1" BorderThickness="1" BorderBrush="Transparent" Background="{DynamicResource Brush.AccentSoft}">
+                    <TextBlock x:Name="Label" Text="{Binding Name}" FontSize="11.5" Foreground="{DynamicResource Brush.Accent}" MaxWidth="150" TextTrimming="CharacterEllipsis" />
+                </Border>
+            </Button>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Kind}" Value="RemoteBranch">
+                    <Setter TargetName="Chip" Property="Background" Value="Transparent" />
+                    <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource Brush.BorderStrong}" />
+                    <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Worktree">
+                    <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Brush.Status.Ok.Soft}" />
+                    <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Brush.Status.Ok}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsDefault}" Value="True">
+                    <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate x:Key="CommitLink" DataType="vm:CommitLinkViewModel">
+            <Button Style="{StaticResource RowButton}" Padding="4,3" IsEnabled="{Binding InWindow}"
+                    Command="{Binding DataContext.Graph.SelectLinkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                <TextBlock Style="{StaticResource Text.Base}" TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding ShortSha, Mode=OneWay}" FontFamily="{StaticResource Font.Mono}" Foreground="{DynamicResource Brush.Accent}" />
+                    <Run Text="{Binding Subject, Mode=OneWay}" />
+                </TextBlock>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <DockPanel Grid.Column="0" Margin="24,14,16,16">
+            <!-- Mode, name filter, scale -->
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Chip}" GroupName="mode"
+                                 IsChecked="{Binding IsBranchMap, Mode=OneWay}"
+                                 Command="{Binding SetModeCommand}" CommandParameter="{x:Static vm:WorkspaceMode.BranchMap}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="BranchFork24" FontSize="14" Margin="0,0,6,0" />
+                            <TextBlock Text="Hartă branch-uri" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Chip}" GroupName="mode"
+                                 IsChecked="{Binding IsCommitGraph, Mode=OneWay}"
+                                 Command="{Binding SetModeCommand}" CommandParameter="{x:Static vm:WorkspaceMode.CommitGraph}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Organization24" FontSize="14" Margin="0,0,6,0" />
+                            <TextBlock Text="Commit Graph" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+                <ui:TextBox HorizontalAlignment="Right" MinWidth="200" MaxWidth="260" Margin="12,0,16,0" PlaceholderText="Filtrează după nume" FontSize="12.5" Padding="8,4"
+                            Icon="{ui:SymbolIcon Filter24}" ClearButtonEnabled="True"
+                            Text="{Binding NameFilter, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+            </DockPanel>
+
+            <!-- filter chips stay on one line and scroll sideways when the detail panel narrows the page -->
+            <ScrollViewer DockPanel.Dock="Top" Margin="0,0,0,6" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                          Visibility="{Binding IsBranchMap, Converter={StaticResource VisibleWhen}}">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <RadioButton Style="{StaticResource Chip}" GroupName="filter" Margin="0,0,6,6"
+                             IsChecked="{Binding Filter, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=All}"
+                             Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:WorkspaceFilter.All}">
+                    <TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}">
+                        <Run Text="Toate" /> <Run Text="{Binding TotalCount, Mode=OneWay}" Foreground="{DynamicResource Brush.TextMuted}" />
+                    </TextBlock>
+                </RadioButton>
+                <RadioButton Style="{StaticResource Chip}" GroupName="filter" Margin="0,0,6,6"
+                             IsChecked="{Binding Filter, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=NeedsAttention}"
+                             Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:WorkspaceFilter.NeedsAttention}">
+                    <TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}">
+                        <Run Text="Necesită atenție" /> <Run Text="{Binding NeedsAttentionCount, Mode=OneWay}" Foreground="{DynamicResource Brush.TextMuted}" />
+                    </TextBlock>
+                </RadioButton>
+                <RadioButton Style="{StaticResource Chip}" GroupName="filter" Margin="0,0,6,6"
+                             IsChecked="{Binding Filter, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=WithChanges}"
+                             Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:WorkspaceFilter.WithChanges}">
+                    <TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}">
+                        <Run Text="Cu modificări locale" /> <Run Text="{Binding WithChangesCount, Mode=OneWay}" Foreground="{DynamicResource Brush.TextMuted}" />
+                    </TextBlock>
+                </RadioButton>
+                <RadioButton Style="{StaticResource Chip}" GroupName="filter" Margin="0,0,6,6"
+                             IsChecked="{Binding Filter, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=Unpublished}"
+                             Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:WorkspaceFilter.Unpublished}">
+                    <TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}">
+                        <Run Text="Nepublicate" /> <Run Text="{Binding UnpublishedCount, Mode=OneWay}" Foreground="{DynamicResource Brush.TextMuted}" />
+                    </TextBlock>
+                </RadioButton>
+                <RadioButton Style="{StaticResource Chip}" GroupName="filter" Margin="0,0,6,6"
+                             IsChecked="{Binding Filter, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=Diverged}"
+                             Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:WorkspaceFilter.Diverged}">
+                    <TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}">
+                        <Run Text="Divergente" /> <Run Text="{Binding DivergedCount, Mode=OneWay}" Foreground="{DynamicResource Brush.TextMuted}" />
+                    </TextBlock>
+                </RadioButton>
+                <RadioButton Style="{StaticResource Chip}" GroupName="filter" Margin="0,0,6,6"
+                             IsChecked="{Binding Filter, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=NoUpstream}"
+                             Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:WorkspaceFilter.NoUpstream}">
+                    <TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}">
+                        <Run Text="Fără upstream" /> <Run Text="{Binding NoUpstreamCount, Mode=OneWay}" Foreground="{DynamicResource Brush.TextMuted}" />
+                    </TextBlock>
+                </RadioButton>
+                <RadioButton Style="{StaticResource Chip}" GroupName="filter" Margin="0,0,6,6"
+                             IsChecked="{Binding Filter, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=WithWorktree}"
+                             Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:WorkspaceFilter.WithWorktree}">
+                    <TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}">
+                        <Run Text="Cu worktree" /> <Run Text="{Binding WithWorktreeCount, Mode=OneWay}" Foreground="{DynamicResource Brush.TextMuted}" />
+                    </TextBlock>
+                </RadioButton>
+            </StackPanel>
+            </ScrollViewer>
+
+            <Grid>
+                <!-- Commit graph: real history of all local and remote-tracking branches -->
+                <Grid DataContext="{Binding Graph}" Visibility="{Binding DataContext.IsCommitGraph, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource VisibleWhen}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}" Padding="6">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="8,4,6,6">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <ui:Button Icon="{ui:SymbolIcon ZoomOut24}" Appearance="Transparent" Padding="6" ToolTip="Micșorează" Command="{Binding ZoomOutCommand}" />
+                                    <ui:Button Icon="{ui:SymbolIcon ZoomIn24}" Appearance="Transparent" Padding="6" ToolTip="Mărește" Command="{Binding ZoomInCommand}" Margin="2,0,0,0" />
+                                </StackPanel>
+                                <ComboBox DockPanel.Dock="Left" Width="180" Margin="0,0,10,0" ItemsSource="{Binding Repositories}" SelectedItem="{Binding SelectedRepository}"
+                                          Visibility="{Binding ShowRepositoryPicker, Converter={StaticResource VisibleWhen}}" />
+                                <ui:TextBox DockPanel.Dock="Left" Width="280" PlaceholderText="Caută după mesaj, SHA, autor sau branch" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
+                                            Icon="{ui:SymbolIcon Search24}" Padding="8,4" FontSize="12.5" />
+                                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+
+                            <!-- legend and the window limit -->
+                            <DockPanel DockPanel.Dock="Bottom" Margin="8,6,6,2">
+                                <ui:Button DockPanel.Dock="Right" Content="Încarcă mai multe" Command="{Binding LoadMoreCommand}" FontSize="12" Padding="10,3"
+                                           Visibility="{Binding IsTruncated, Converter={StaticResource VisibleWhen}}" />
+                                <WrapPanel VerticalAlignment="Center" ToolTip="Selecția unui commit evidențiază strămoșii și descendenții lui.">
+                                    <Ellipse Width="9" Height="9" Fill="#4C8DFF" VerticalAlignment="Center" />
+                                    <TextBlock Text="commit" Style="{StaticResource Text.Muted}" Margin="5,0,14,0" />
+                                    <Ellipse Width="9" Height="9" Stroke="#4C8DFF" StrokeThickness="2" VerticalAlignment="Center" />
+                                    <TextBlock Text="merge" Style="{StaticResource Text.Muted}" Margin="5,0,14,0" />
+                                    <Ellipse Width="13" Height="13" Stroke="{DynamicResource Brush.Unpublished}" StrokeThickness="1.5" StrokeDashArray="1.2 1" VerticalAlignment="Center" />
+                                    <TextBlock Text="nepublicat" Style="{StaticResource Text.Muted}" Margin="5,0,14,0"
+                                               ToolTip="Commit-ul nu este în niciun ref remote-tracking (din ultimul fetch)." />
+                                </WrapPanel>
+                            </DockPanel>
+
+                            <Grid>
+                                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Secondary}" Margin="12" TextWrapping="Wrap"
+                                           Visibility="{Binding HasError, Converter={StaticResource VisibleWhen}}" />
+                                <ListBox ItemsSource="{Binding Commits}" SelectedItem="{Binding SelectedCommit}" ItemContainerStyle="{StaticResource GraphRow}"
+                                         Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="vm:CommitNodeViewModel">
+                                            <!-- author and date give way first when the commit panel narrows the list; the SHA always stays -->
+                                            <DockPanel Height="{Binding DataContext.RowHeight, RelativeSource={RelativeSource AncestorType=ListBox}}" Margin="0,0,14,0" LastChildFill="True">
+                                                <controls:CommitGraphCell DockPanel.Dock="Left" Row="{Binding Row}" IsMerge="{Binding IsMerge}" IsUnpublished="{Binding IsUnpublished}"
+                                                                          IsSelected="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                                                          LaneWidth="{Binding DataContext.GraphLaneWidth, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                                          Width="{Binding DataContext.GraphWidth, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                                          UnpublishedBrush="{DynamicResource Brush.Unpublished}" BackgroundBrush="{DynamicResource Brush.Panel}"
+                                                                          SelectedBrush="{DynamicResource Brush.Text}" />
+                                                <TextBlock DockPanel.Dock="Right" Width="64" Text="{Binding ShortSha}" Style="{StaticResource Text.Mono}" Foreground="{DynamicResource Brush.Accent}" VerticalAlignment="Center" />
+                                                <TextBlock DockPanel.Dock="Right" Width="122" Text="{Binding DateText}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center"
+                                                           Visibility="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource WidthAtLeast}, ConverterParameter=640}" />
+                                                <TextBlock DockPanel.Dock="Right" Width="130" Text="{Binding Author}" Style="{StaticResource Text.Secondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Padding="0,0,8,0"
+                                                           Visibility="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource WidthAtLeast}, ConverterParameter=820}" />
+                                                <!-- the message takes the room left over and trims; it never widens the row. With the commit panel open only one label stays -->
+                                                <controls:NoDesiredWidth VerticalAlignment="Center" Margin="4,0,10,0">
+                                                    <DockPanel LastChildFill="True">
+                                                        <ItemsControl DockPanel.Dock="Left" ItemsSource="{Binding RowRefs}" ItemTemplate="{StaticResource RefChip}"
+                                                                      Visibility="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource WidthAtLeast}, ConverterParameter=760}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <StackPanel Orientation="Horizontal" />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                        </ItemsControl>
+                                                        <Border DockPanel.Dock="Left" Visibility="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource WidthAtLeast}, ConverterParameter=760}">
+                                                            <TextBlock Text="{Binding MoreRefsText}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                                                       ToolTip="Toate ref-urile sunt în panoul commit-ului" Visibility="{Binding MoreRefsText, Converter={StaticResource VisibleWhen}}" />
+                                                        </Border>
+                                                        <ItemsControl DockPanel.Dock="Left" ItemsSource="{Binding CompactRowRefs}" ItemTemplate="{StaticResource RefChip}"
+                                                                      Visibility="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource WidthBelow}, ConverterParameter=760}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <StackPanel Orientation="Horizontal" />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                        </ItemsControl>
+                                                        <Border DockPanel.Dock="Left" Visibility="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource WidthBelow}, ConverterParameter=760}">
+                                                            <TextBlock Text="{Binding CompactMoreRefsText}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                                                       ToolTip="Toate ref-urile sunt în panoul commit-ului" Visibility="{Binding CompactMoreRefsText, Converter={StaticResource VisibleWhen}}" />
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Subject}" Style="{StaticResource Text.Base}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                    </DockPanel>
+                                                </controls:NoDesiredWidth>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Commit detail -->
+                    <Border x:Name="CommitDetail" Grid.Column="1" Width="340" Margin="12,0,0,0" Style="{StaticResource Card}" Padding="16,12"
+                            Visibility="{Binding SelectedCommit, Converter={StaticResource VisibleWhen}}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel DataContext="{Binding SelectedCommit}">
+                                <DockPanel>
+                                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Padding="6" ToolTip="Închide"
+                                               Command="{Binding DataContext.ClearSelectionCommand, ElementName=CommitDetail}" />
+                                    <StackPanel>
+                                        <TextBlock Text="Commit" Style="{StaticResource Text.Muted}" />
+                                        <TextBlock Text="{Binding Subject}" Style="{StaticResource Text.Base}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="None" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <TextBox Text="{Binding Sha, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent" FontFamily="{StaticResource Font.Mono}"
+                                         Foreground="{DynamicResource Brush.Accent}" Margin="-2,8,0,0" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,4,0,0">
+                                    <Run Text="{Binding Author, Mode=OneWay}" /> <Run Text="·" /> <Run Text="{Binding DateText, Mode=OneWay}" />
+                                </TextBlock>
+                                <Border CornerRadius="4" Padding="8,3" Margin="0,8,0,0" HorizontalAlignment="Left" Background="{DynamicResource Brush.Status.Atentie.Soft}"
+                                        Visibility="{Binding IsUnpublished, Converter={StaticResource VisibleWhen}}">
+                                    <TextBlock Text="Nepublicat: nu este în niciun ref remote-tracking" Style="{StaticResource Text.Secondary}" Foreground="{DynamicResource Brush.Unpublished}" />
+                                </Border>
+                                <TextBlock Text="Ref-uri" Style="{StaticResource Text.Section}" Margin="0,16,0,6" Visibility="{Binding HasRefs, Converter={StaticResource VisibleWhen}}" />
+                                <ItemsControl ItemsSource="{Binding Refs}" ItemTemplate="{StaticResource RefChip}" Visibility="{Binding HasRefs, Converter={StaticResource VisibleWhen}}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                                <TextBlock Text="Părinți" Style="{StaticResource Text.Section}" Margin="0,16,0,4" />
+                                <ItemsControl ItemsSource="{Binding DataContext.SelectedParents, ElementName=CommitDetail}" ItemTemplate="{StaticResource CommitLink}" />
+                                <TextBlock Text="Copii în fereastra citită" Style="{StaticResource Text.Section}" Margin="0,16,0,4" />
+                                <ItemsControl ItemsSource="{Binding DataContext.SelectedChildren, ElementName=CommitDetail}" ItemTemplate="{StaticResource CommitLink}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+
+                <!-- Branch map -->
+                <Grid Visibility="{Binding IsBranchMap, Converter={StaticResource VisibleWhen}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Worktrees, linked to the lane of their branch -->
+                    <StackPanel Grid.Row="0" Margin="0,4,0,12" Visibility="{Binding WorktreeTiles.Count, Converter={StaticResource VisibleWhen}}">
+                        <TextBlock Style="{StaticResource Text.Section}">
+                            <Run Text="Worktree-uri" /> <Run Text="·" Foreground="{DynamicResource Brush.TextMuted}" />
+                            <Run Text="{Binding WorktreeTiles.Count, Mode=OneWay}" Foreground="{DynamicResource Brush.TextMuted}" />
+                            <Run Text="  treci cu mouse-ul pentru a vedea branch-ul legat" Foreground="{DynamicResource Brush.TextMuted}" FontWeight="Normal" />
+                        </TextBlock>
+                        <!-- one row that scrolls sideways, so the lanes below keep their height however many worktrees there are -->
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding WorktreeTiles}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="vm:WorktreeTileViewModel">
+                                        <Button Width="230" Margin="0,0,8,8" Padding="0" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                                                ToolTip="{Binding Reason}" MouseEnter="Tile_MouseEnter" MouseLeave="Hover_MouseLeave"
+                                                Command="{Binding DataContext.SelectTileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Bd" Background="{DynamicResource Brush.Panel}" BorderBrush="{DynamicResource Brush.Border}"
+                                                            BorderThickness="1" CornerRadius="7" Padding="10,8">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.PanelHover}" />
+                                                        </Trigger>
+                                                        <DataTrigger Binding="{Binding IsRelated}" Value="True">
+                                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsDimmed}" Value="True">
+                                                            <Setter TargetName="Bd" Property="Opacity" Value="0.35" />
+                                                        </DataTrigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Path}" Style="{StaticResource Text.Muted}" FontFamily="{StaticResource Font.Mono}" FontSize="10.5" />
+                                                <DockPanel Margin="0,3,0,6">
+                                                    <controls:StatusGlyph DockPanel.Dock="Left" Level="{Binding Level}" Width="12" Height="12" Margin="0,0,7,0" />
+                                                    <TextBlock Text="{Binding BranchLabel}" Style="{StaticResource Text.Strong}" FontFamily="{StaticResource Font.Mono}" FontSize="12" />
+                                                </DockPanel>
+                                                <Grid Height="6">
+                                                    <Border CornerRadius="3" Background="{DynamicResource Brush.Track}" />
+                                                    <controls:ProportionalPanel ToolTip="{Binding ChangesTooltip}">
+                                                        <Border controls:ProportionalPanel.Weight="{Binding Conflicts}" Background="{DynamicResource Brush.Status.Problema}" CornerRadius="3" />
+                                                        <Border controls:ProportionalPanel.Weight="{Binding Staged}" Background="{DynamicResource Brush.Status.Ok}" CornerRadius="3" />
+                                                        <Border controls:ProportionalPanel.Weight="{Binding Modified}" Background="{DynamicResource Brush.Status.Atentie}" CornerRadius="3" />
+                                                        <Border controls:ProportionalPanel.Weight="{Binding Untracked}" Background="{DynamicResource Brush.TextMuted}" CornerRadius="3" />
+                                                    </controls:ProportionalPanel>
+                                                </Grid>
+                                                <DockPanel Margin="0,5,0,0">
+                                                    <TextBlock DockPanel.Dock="Left" Text="{Binding ChangesText}" Style="{StaticResource Text.Muted}" Margin="0,0,8,0" ToolTip="{Binding ChangesTooltip}" />
+                                                    <ItemsControl ItemsSource="{Binding Tags}" HorizontalAlignment="Right">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <WrapPanel />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Style="{StaticResource Badge}" Margin="4,0,0,0" Padding="6,0">
+                                                                    <TextBlock Text="{Binding}" Style="{StaticResource Text.Muted}" FontSize="10.5" />
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+
+                    <!-- Lanes -->
+                    <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+                        <DockPanel>
+                            <!-- columns follow the rows below: upstream and PR give way first when the detail panel narrows the list -->
+                            <Grid DockPanel.Dock="Top" Height="30" Margin="10,0,8,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="BRANCH" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Muted}">
+                                            <Setter Property="Width" Value="220" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ActualWidth, ElementName=LaneList, Converter={StaticResource WidthBelow}, ConverterParameter=720}" Value="True">
+                                                    <Setter Property="Width" Value="160" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <DockPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0">
+                                    <TextBlock DockPanel.Dock="Left" Text="← ÎN URMĂ" Style="{StaticResource Text.Muted}" />
+                                    <TextBlock DockPanel.Dock="Right" Text="ÎNAINTE →" Style="{StaticResource Text.Muted}" />
+                                    <TextBlock Text="origin/main" Style="{StaticResource Text.Muted}" HorizontalAlignment="Center"
+                                               ToolTip="Ramura implicită, din ultimul fetch făcut de tine" />
+                                </DockPanel>
+                                <TextBlock Grid.Column="2" Width="110" Text="UPSTREAM" Style="{StaticResource Text.Muted}" VerticalAlignment="Center"
+                                           Visibility="{Binding ActualWidth, ElementName=LaneList, Converter={StaticResource WidthAtLeast}, ConverterParameter=720}" />
+                                <TextBlock Grid.Column="3" Width="130" Text="PR" Style="{StaticResource Text.Muted}" VerticalAlignment="Center"
+                                           Visibility="{Binding ActualWidth, ElementName=LaneList, Converter={StaticResource WidthAtLeast}, ConverterParameter=600}" />
+                            </Grid>
+                            <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource Brush.Border}" />
+                            <!-- legend, then the scale toggle and integrated switch; when the detail panel narrows the list the switches move to a second line -->
+                            <WrapPanel DockPanel.Dock="Bottom" Margin="12,8" Orientation="Horizontal">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,20,2">
+                                    <Border Width="14" Height="8" CornerRadius="2" Background="{DynamicResource Brush.Accent}" Margin="0,0,5,0" />
+                                    <TextBlock Text="publicat" Style="{StaticResource Text.Muted}" Margin="0,0,12,0" />
+                                    <Border Width="14" Height="8" CornerRadius="2" BorderThickness="1" BorderBrush="{DynamicResource Brush.Unpublished}" Margin="0,0,5,0">
+                                        <Border.Background>
+                                            <DrawingBrush TileMode="Tile" Viewport="0,0,4,4" ViewportUnits="Absolute">
+                                                <DrawingBrush.Drawing>
+                                                    <GeometryDrawing Brush="{DynamicResource Brush.Unpublished}" Geometry="M0,3 L3,0 L4,0 L4,1 L1,4 L0,4 Z" />
+                                                </DrawingBrush.Drawing>
+                                            </DrawingBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <TextBlock Text="nepublicat" Style="{StaticResource Text.Muted}" Margin="0,0,12,0" />
+                                    <Border Width="14" Height="8" CornerRadius="2" Background="{DynamicResource Brush.TextMuted}" Opacity="0.55" Margin="0,0,5,0" />
+                                    <TextBlock Text="în urmă" Style="{StaticResource Text.Muted}" Margin="0,0,12,0" />
+                                    <Ellipse Width="10" Height="10" Stroke="{DynamicResource Brush.Text}" StrokeThickness="2" Margin="0,0,5,0" />
+                                    <TextBlock Text="worktree" Style="{StaticResource Text.Muted}" Margin="0,0,12,0" />
+                                    <Ellipse Width="10" Height="10" Fill="{DynamicResource Brush.Status.Atentie}" Margin="0,0,5,0" />
+                                    <TextBlock Text="worktree cu modificări" Style="{StaticResource Text.Muted}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2">
+                                    <TextBlock Text="Scară log." Style="{StaticResource Text.Secondary}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                               ToolTip="Lungimea barelor crește logaritmic, ca un branch cu 300 de commit-uri să nu le strivească pe celelalte" />
+                                    <ui:ToggleSwitch IsChecked="{Binding IsLogScale}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <TextBlock Text="{Binding HiddenIntegratedText}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center"
+                                               Visibility="{Binding HiddenIntegratedCount, Converter={StaticResource VisibleWhen}}" />
+                                    <Button Style="{StaticResource RowButton}" Padding="8,2" Margin="6,0,0,0" Command="{Binding ToggleIntegratedCommand}">
+                                        <TextBlock Foreground="{DynamicResource Brush.Accent}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Secondary}">
+                                                    <Setter Property="Text" Value="Arată integrate" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ShowIntegrated}" Value="True">
+                                                            <Setter Property="Text" Value="Ascunde integrate" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Button>
+                                </StackPanel>
+                            </WrapPanel>
+                            <Grid>
+                                <TextBlock Text="Niciun branch pentru filtrul ales." Style="{StaticResource Text.Secondary}" Margin="14"
+                                           Visibility="{Binding Lanes.Count, Converter={StaticResource CollapsedWhen}}" />
+                                <ListBox x:Name="LaneList" ItemsSource="{Binding Lanes}" SelectedItem="{Binding SelectedLane}"
+                                         Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource LaneRow}"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                         VirtualizingPanel.ScrollUnit="Pixel">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="vm:BranchLaneViewModel">
+                                            <Grid MouseEnter="Lane_MouseEnter" MouseLeave="Hover_MouseLeave" Background="Transparent" ToolTip="{Binding Reason}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <DockPanel Grid.Column="0">
+                                                    <DockPanel.Style>
+                                                        <Style TargetType="DockPanel">
+                                                            <Setter Property="Width" Value="220" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource WidthBelow}, ConverterParameter=720}" Value="True">
+                                                                    <Setter Property="Width" Value="160" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </DockPanel.Style>
+                                                    <controls:StatusGlyph DockPanel.Dock="Left" Level="{Binding Level}" Width="12" Height="12" Margin="0,0,8,0" />
+                                                    <Border DockPanel.Dock="Right" Style="{StaticResource Badge}" Padding="5,0" Margin="6,0,6,0"
+                                                            Visibility="{Binding HasLifecycle, Converter={StaticResource VisibleWhen}}"
+                                                            ToolTip="Ciclu de viață setat de tine în monitor.json">
+                                                        <TextBlock Text="{Binding LifecycleLabel}" Style="{StaticResource Text.Muted}" FontSize="10.5" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Mono}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                                <controls:BranchLaneBar Grid.Column="1" Height="22" Margin="8,0" ToolTip="{Binding DistanceTooltip}"
+                                                                        Behind="{Binding Behind}" AheadPublished="{Binding AheadPublished}" AheadUnpublished="{Binding AheadUnpublished}"
+                                                                        HasDistance="{Binding HasDistance}" IsDefault="{Binding IsDefault}"
+                                                                        HasWorktree="{Binding WorktreeName, Converter={StaticResource NotNull}}" WorktreeDirty="{Binding WorktreeDirty}"
+                                                                        MaxValue="{Binding DataContext.MaxDistance, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                                        IsLogScale="{Binding DataContext.IsLogScale, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                                        AxisBrush="{DynamicResource Brush.Accent}" BehindBrush="{DynamicResource Brush.TextMuted}"
+                                                                        PublishedBrush="{DynamicResource Brush.Accent}" UnpublishedBrush="{DynamicResource Brush.Unpublished}"
+                                                                        TextBrush="{DynamicResource Brush.TextSecondary}" RingBrush="{DynamicResource Brush.Text}"
+                                                                        DirtyBrush="{DynamicResource Brush.Status.Atentie}" BackgroundBrush="{DynamicResource Brush.Panel}" />
+                                                <TextBlock Grid.Column="2" Width="110" Text="{Binding UpstreamText}" ToolTip="{Binding UpstreamTooltip}" VerticalAlignment="Center"
+                                                           FontFamily="{StaticResource Font.Mono}" FontSize="11.5" TextTrimming="CharacterEllipsis"
+                                                           Visibility="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource WidthAtLeast}, ConverterParameter=720}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Secondary}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Upstream}" Value="Gone">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Problema}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Upstream}" Value="Diverged">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Atentie}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Upstream}" Value="None">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource Brush.TextMuted}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <Grid Grid.Column="3" Width="130"
+                                                      Visibility="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource WidthAtLeast}, ConverterParameter=600}">
+                                                    <Border CornerRadius="4" Padding="7,1" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                            Background="{Binding PullRequestLevel, Converter={StaticResource LevelBrush}, ConverterParameter=Soft}"
+                                                            Visibility="{Binding PullRequestLabel, Converter={StaticResource VisibleWhen}}">
+                                                        <TextBlock Text="{Binding PullRequestLabel}" Style="{StaticResource Text.Secondary}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                                                    </Border>
+                                                </Grid>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Remote-tracking refs: a technical list, collapsed by default -->
+                    <Expander Grid.Row="2" Margin="0,10,0,0" IsExpanded="False">
+                        <Expander.Header>
+                            <TextBlock Style="{StaticResource Text.Section}" Margin="0">
+                                <Run Text="Ref-uri remote-tracking · din ultimul fetch" /> <Run Text="·" Foreground="{DynamicResource Brush.TextMuted}" />
+                                <Run Text="{Binding RemoteBranches.Count, Mode=OneWay}" Foreground="{DynamicResource Brush.TextMuted}" />
+                            </TextBlock>
+                        </Expander.Header>
+                        <ListBox ItemsSource="{Binding RemoteBranches}" SelectedItem="{Binding SelectedItem}" MaxHeight="220"
+                                 Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource WorkspaceRow}"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="vm:WorkspaceItemViewModel">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Reason}" Style="{StaticResource Text.Muted}" Margin="10,0,0,0" />
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Mono}" FontSize="12" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Expander>
+                </Grid>
+            </Grid>
+        </DockPanel>
+
+        <!-- Detail pane (branch map) -->
+        <Border Grid.Column="1" Width="{StaticResource DetailPaneWidth}" Background="{DynamicResource Brush.Panel}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1,0,0,0">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="{Binding Detail, Converter={StaticResource VisibleWhen}}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsBranchMap}" Value="False">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <local:ItemDetailPane DataContext="{Binding Detail}" CloseCommand="{Binding DataContext.CloseDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+        </Border>
+    </Grid>
+</UserControl>

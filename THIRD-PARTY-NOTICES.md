@@ -1,0 +1,19 @@
+# Third-party notices
+
+This file accompanies the DevMonitor source and Windows desktop distribution. Keep it together with the license and attribution files in `docs/release/notices/`. Component versions and the scope of each dependency are listed in the [dependency inventory](docs/release/DEPENDENCIES.md).
+
+| Component | License and attribution files |
+| --- | --- |
+| CommunityToolkit.Mvvm 8.4.2 | [MIT license](docs/release/notices/communitytoolkit-mvvm-LICENSE.md) and [upstream third-party notices](docs/release/notices/communitytoolkit-mvvm-ThirdPartyNotices.txt) |
+| WPF-UI and WPF-UI.Abstractions 4.3.0 | [MIT license](docs/release/notices/wpf-ui-LICENSE.md) and [upstream third-party notices](docs/release/notices/wpf-ui-ThirdPartyNotices.txt). Both packages provide identical copies. Their package metadata credits Leszek Pomianowski and WPF UI Contributors, 2021–2026. |
+| Microsoft.NETCore.App.Runtime.win-x64 10.0.15 | [Runtime MIT license](docs/release/notices/dotnet-runtime-LICENSE.txt) and [third-party notices](docs/release/notices/dotnet-runtime-THIRD-PARTY-NOTICES.txt). Additional Microsoft terms apply to specific Windows binaries described below. |
+| Microsoft.WindowsDesktop.App.Runtime.win-x64 10.0.15 | [Desktop pack MIT license](docs/release/notices/dotnet-windowsdesktop-LICENSE.txt), [WPF notices](docs/release/notices/dotnet-wpf-THIRD-PARTY-NOTICES.txt) and [Windows Forms notices](docs/release/notices/dotnet-winforms-THIRD-PARTY-NOTICES.txt). The last two files come from the corresponding desktop component sources at the runtime pack's build revision. [WPF source](https://github.com/dotnet/dotnet/blob/8e0f8ed2312954727f8919d7d1c2f78b483b4ee7/src/wpf/THIRD-PARTY-NOTICES.TXT) and [Windows Forms source](https://github.com/dotnet/dotnet/blob/8e0f8ed2312954727f8919d7d1c2f78b483b4ee7/src/winforms/THIRD-PARTY-NOTICES.TXT). |
+| .NET SDK `.gitignore` and `.editorconfig` templates | Microsoft.DotNet.Common.ItemTemplates 10.0.404, © Microsoft Corporation. The repository uses the SDK .NET EditorConfig template and an adapted copy of its Git ignore template. [SDK MIT license](docs/release/notices/dotnet-sdk-template-LICENSE.txt) |
+
+## Windows runtime components
+
+Microsoft assigns the .NET Library License to the .NET runtime embedded in a Windows single-file program and to certain native libraries, including `PresentationNative_cor3.dll`, `vcruntime140_cor3.dll` and `wpfgfx_cor3.dll`. The WPF copy of `D3DCompiler_47_cor3.dll` is subject to the Windows SDK License. Microsoft documents this file as the WPF redistribution of the SDK compiler DLL. These grants cover object-code redistribution under the respective conditions. [Windows component licensing](https://github.com/dotnet/core/blob/main/license-information-windows.md) · [.NET Library License](https://dotnet.microsoft.com/en-us/dotnet_library_license.htm) · [Windows SDK License](https://learn.microsoft.com/en-us/legal/windows-sdk/license) · [SDK redistribution list](https://learn.microsoft.com/en-us/legal/windows-sdk/redist) · [WPF redistributables](https://github.com/dotnet/wpf/blob/main/Documentation/redistributables.md)
+
+## Fonts and icons
+
+WPF-UI embeds the regular and filled Fluent System Icons fonts from Microsoft. The MIT notice for that project is included in the WPF-UI third-party notices. WPF-UI's notice also quotes the separate restrictions on Segoe Fluent Icons. The WPF-UI build used here embeds only the two Fluent System Icons font files. DevMonitor resolves its Segoe UI, Segoe UI Variable Text, Cascadia Mono and Consolas text families through Windows. [WPF-UI font resource declarations](https://github.com/lepoco/wpfui/blob/153baadeaf475875a81a4605881ca5c2dbe53972/src/Wpf.Ui/Wpf.Ui.csproj) · [Upstream font explanation](https://github.com/lepoco/wpfui/blob/153baadeaf475875a81a4605881ca5c2dbe53972/README.md#segoe-fluent-icons) · [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons)

@@ -1,0 +1,27 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Light palette. Status colours are paired with distinct shapes (see StatusGlyph), never colour alone. -->
+    <SolidColorBrush x:Key="Brush.Bg" Color="#F6F7F9" />
+    <SolidColorBrush x:Key="Brush.Sidebar" Color="#EEF0F3" />
+    <SolidColorBrush x:Key="Brush.Panel" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.PanelHover" Color="#F1F3F6" />
+    <SolidColorBrush x:Key="Brush.Border" Color="#E1E4E8" />
+    <SolidColorBrush x:Key="Brush.BorderStrong" Color="#D5D9DF" />
+    <SolidColorBrush x:Key="Brush.Text" Color="#1B1D21" />
+    <SolidColorBrush x:Key="Brush.TextSecondary" Color="#4B5058" />
+    <SolidColorBrush x:Key="Brush.TextMuted" Color="#6E737C" />
+    <SolidColorBrush x:Key="Brush.Accent" Color="#4F5FE0" />
+    <SolidColorBrush x:Key="Brush.AccentSoft" Color="#E3E6FB" />
+    <SolidColorBrush x:Key="Brush.Selected" Color="#E8EBFB" />
+    <SolidColorBrush x:Key="Brush.Status.Ok" Color="#2E9E6A" />
+    <SolidColorBrush x:Key="Brush.Status.Atentie" Color="#B9780F" />
+    <SolidColorBrush x:Key="Brush.Status.Problema" Color="#D9443F" />
+    <SolidColorBrush x:Key="Brush.Status.Necunoscut" Color="#7C818A" />
+    <SolidColorBrush x:Key="Brush.Status.Ok.Soft" Color="#E2F4EA" />
+    <SolidColorBrush x:Key="Brush.Status.Atentie.Soft" Color="#FBF0DC" />
+    <SolidColorBrush x:Key="Brush.Status.Problema.Soft" Color="#FBE4E3" />
+    <SolidColorBrush x:Key="Brush.Status.Necunoscut.Soft" Color="#ECEDEF" />
+    <SolidColorBrush x:Key="Brush.Unpublished" Color="#D9822B" />
+    <SolidColorBrush x:Key="Brush.Track" Color="#E7EAEE" />
+    <SolidColorBrush x:Key="Brush.OnStatus" Color="#FFFFFF" />
+</ResourceDictionary>
